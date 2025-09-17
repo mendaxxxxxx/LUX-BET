@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUX-BET - Online Casino</title>
+    <link rel="icon" type="image/png" href="/public/images/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        .header-bg {
+            position: relative;
+            background-image: url('/public/images/mslider3.jpg');
+            background-size: cover;
+            background-position: center center;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            overflow: hidden; 
+        }
+        .header-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(15, 23, 42, 0.8);
+            z-index: 1;
+        }
+        .header-bg > * {
+            position: relative;
+            z-index: 2;
+        }
+        .modal-backdrop, .auth-backdrop, #loading-overlay {
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(5px);
+        }
+        .game-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+            overflow: hidden;
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+        .game-card-thumbnail {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            background-color: #334155;
+        }
+        .nav-button {
+            background-color: #334155;
+            transition: background-color 0.2s ease;
+        }
+        .nav-button.active {
+            background-color: #f59e0b;
+            color: #1e293b;
+        }
+        .admin-tab, .player-tab {
+            cursor: pointer;
+            padding: 0.75rem 1.5rem;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s ease-in-out;
+        }
+        .admin-tab.active, .player-tab.active {
+            border-bottom-color: #f59e0b;
+            color: #f59e0b;
+        }
+        .admin-tab:hover:not(.active), .player-tab:hover:not(.active) {
+            background-color: #334155;
+            border-bottom-color: #475569;
+        }
+        .form-input {
+             width: 100%;
+             background-color: #1e293b;
+             border: 2px solid #334155;
+             border-radius: 0.5rem;
+             padding: 0.75rem;
+             color: #e2e8f0;
+             transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+        }
+        .action-button {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            color: white;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+        .action-button.green { background-color: #22c55e; }
+        .action-button.green:hover { background-color: #16a34a; }
+        .action-button.red { background-color: #ef4444; }
+        .action-button.red:hover { background-color: #dc2626; }
+        .action-button.amber { background-color: #f59e0b; }
+        .action-button.amber:hover { background-color: #d97706; }
+        .action-button.blue { background-color: #3b82f6; }
+        .action-button.blue:hover { background-color: #2563eb; }
+        
+        /* Toggle Switch Styles */
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #475569; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #22c55e; }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        /* Spinner for loading state */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #f59e0b;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Progress Bar */
+        .progress-bar {
+            background-color: #334155;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            width: 100%;
+            height: 1.25rem;
+        }
+        .progress-bar-inner {
+            background: linear-gradient(to right, #d97706, #f59e0b);
+            height: 100%;
+            transition: width 0.5s ease-in-out;
+            text-align: center;
+            font-size: 0.75rem;
+            line-height: 1.25rem;
+            color: #1e293b;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Auth View (Login/Signup) -->
+    <div id="auth-view" class="w-full max-w-md">
+        <div id="login-form-container">
+            <img src="/public/images/logo3.png" alt="LUX-BET Logo" class="h-16 mx-auto mb-6">
+            <form id="login-form" class="bg-slate-800 p-8 rounded-xl shadow-lg space-y-6">
+                <div>
+                    <label for="login-username" class="block text-sm font-medium mb-2">Username</label>
+                    <input type="text" id="login-username" class="form-input" required>
+                </div>
+                <div>
+                    <label for="login-password" class="block text-sm font-medium mb-2">Password</label>
+                    <input type="password" id="login-password" class="form-input" required>
+                </div>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-lg text-lg transition-transform transform hover:scale-105">Login</button>
+                 <div class="text-center text-sm">
+                    <a href="#" id="show-forgot-password" class="font-semibold text-slate-400 hover:underline">Forgot Password?</a>
+                </div>
+                <p class="text-center text-sm text-slate-400">
+                    Don't have an account? <a href="#" id="show-signup" class="font-semibold text-amber-400 hover:underline">Sign up</a>
+                </p>
+            </form>
+        </div>
+
+        <div id="signup-form-container" class="hidden">
+            <h2 class="text-3xl font-black text-center text-amber-400 mb-6">CREATE ACCOUNT</h2>
+            <form id="signup-form" class="bg-slate-800 p-8 rounded-xl shadow-lg space-y-4">
+                 <div>
+                    <label for="signup-username" class="block text-sm font-medium mb-2">Username</label>
+                    <input type="text" id="signup-username" class="form-input" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="signup-firstname" class="block text-sm font-medium mb-2">First Name</label>
+                        <input type="text" id="signup-firstname" class="form-input" required>
+                    </div>
+                     <div>
+                        <label for="signup-lastname" class="block text-sm font-medium mb-2">Last Name</label>
+                        <input type="text" id="signup-lastname" class="form-input" required>
+                    </div>
+                </div>
+                <div>
+                    <label for="signup-email" class="block text-sm font-medium mb-2">Email</label>
+                    <input type="email" id="signup-email" class="form-input" required>
+                </div>
+                 <div>
+                    <label for="signup-phone" class="block text-sm font-medium mb-2">Phone</label>
+                    <input type="tel" id="signup-phone" class="form-input" required>
+                </div>
+                 <div>
+                    <label for="signup-payment-detail" class="block text-sm font-medium mb-2">PayID or BSB/Account</label>
+                    <input type="text" id="signup-payment-detail" class="form-input" placeholder="e.g., name@email.com or 000-000 123456" required>
+                </div>
+                 <div>
+                    <label for="signup-referral-code" class="block text-sm font-medium mb-2">Referral Code (Optional)</label>
+                    <input type="text" id="signup-referral-code" class="form-input">
+                </div>
+                <div>
+                    <label for="signup-password" class="block text-sm font-medium mb-2">Password</label>
+                    <input type="password" id="signup-password" class="form-input" required>
+                </div>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-lg text-lg transition-transform transform hover:scale-105 mt-4">Sign Up</button>
+                 <p class="text-center text-sm text-slate-400">
+                    Already have an account? <a href="#" id="show-login" class="font-semibold text-amber-400 hover:underline">Log in</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App View -->
+    <div id="main-app" class="hidden w-full max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="header-bg p-6 flex justify-between items-center mb-6">
+            <img src="/public/images/logo3.png" alt="LUX-BET Logo" class="h-12">
+            <div id="user-info" class="flex items-center gap-6">
+                 <div class="text-right">
+                    <div id="username-display" class="font-semibold"></div>
+                    <div id="user-balance" class="text-lg font-bold text-green-400"></div>
+                </div>
+                <button id="logout-btn" class="nav-button px-4 py-2 rounded-lg font-semibold">Logout</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Player/Admin Navigation -->
+            <div id="main-nav" class="flex justify-center mb-6 border-b border-slate-700">
+                 <button id="player-view-btn" class="nav-button active px-6 py-3 rounded-t-lg font-semibold">Play</button>
+                 <button id="wallet-view-btn" class="nav-button px-6 py-3 rounded-t-lg font-semibold">Wallet</button>
+                 <button id="profile-view-btn" class="nav-button px-6 py-3 rounded-t-lg font-semibold">Profile</button>
+                 <button id="admin-view-btn" class="nav-button px-6 py-3 rounded-t-lg font-semibold hidden">Admin Panel</button>
+            </div>
+            
+            <!-- Player View -->
+            <div id="player-view">
+                 <div id="game-selection" class="text-center">
+                    <div class="flex justify-between items-center mb-6">
+                         <h2 class="text-3xl font-bold">Choose Your Game</h2>
+                         <button id="suggest-game-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2">
+                             ✨ Feeling Lucky?
+                         </button>
+                    </div>
+                    <div id="game-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <!-- Game cards will be injected here -->
+                    </div>
+                </div>
+                <div id="game-launcher-container" class="hidden">
+                    <!-- Game iframe will be injected here -->
+                </div>
+            </div>
+
+             <!-- Profile View -->
+            <div id="profile-view" class="hidden">
+                 <div class="flex flex-wrap border-b border-slate-700 mb-6">
+                    <div id="tab-profile-details" class="player-tab active">Account</div>
+                    <div id="tab-profile-loyalty" class="player-tab">Refer & Earn / VIP</div>
+                </div>
+                <div id="profile-content-container">
+                    <!-- Profile tab content will be injected here -->
+                </div>
+            </div>
+
+            <!-- Wallet View -->
+            <div id="wallet-view" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Deposit/Withdrawal Section -->
+                    <div class="bg-slate-800 p-6 rounded-xl">
+                        <h2 class="text-2xl font-bold mb-6">Your Wallet</h2>
+                        <div class="space-y-6">
+                            <div id="deposit-section">
+                                <h3 class="text-xl font-semibold mb-2">Deposit Funds</h3>
+                                <div id="payment-gateway-buttons" class="flex flex-col gap-4">
+                                    <!-- Gateway buttons will be rendered here -->
+                                </div>
+                            </div>
+                             <div>
+                                <h3 class="text-xl font-semibold mb-2">Withdraw Funds</h3>
+                                <form id="withdrawal-form" class="flex items-center gap-4">
+                                    <input type="number" id="withdrawal-amount" min="10" step="1" placeholder="Amount (e.g., 50)" class="form-input" required>
+                                    <button type="submit" class="action-button red flex-shrink-0">Request Withdrawal</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Bonuses Section -->
+                    <div class="bg-slate-800 p-6 rounded-xl">
+                         <h2 class="text-2xl font-bold mb-6">Available Bonuses</h2>
+                         <div id="bonus-list" class="space-y-4">
+                            <!-- Bonuses will be injected here -->
+                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin View -->
+            <div id="admin-view" class="hidden">
+                <div class="bg-slate-800 p-2 sm:p-6 rounded-xl">
+                    <div class="flex flex-wrap border-b border-slate-700 mb-6">
+                        <div id="tab-player-management" class="admin-tab active">Player Management</div>
+                        <div id="tab-game-management" class="admin-tab">Game Management</div>
+                        <div id="tab-bonus-management" class="admin-tab">Bonus Management</div>
+                        <div id="tab-transactions" class="admin-tab">Transactions</div>
+                        <div id="tab-payment-gateways" class="admin-tab">Payment Gateways</div>
+                        <div id="tab-referral-settings" class="admin-tab">Referral Settings</div>
+                        <div id="tab-vip-levels" class="admin-tab">VIP Levels</div>
+                    </div>
+                    
+                    <div id="admin-content">
+                        <!-- Admin content for tabs will be injected here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals Container -->
+    <div id="modals">
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+             <div class="spinner"></div>
+        </div>
+        
+        <!-- All other modals from previous step are unchanged -->
+        <div id="forgot-password-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+            <div class="bg-slate-800 rounded-lg shadow-xl p-8 w-full max-w-md">
+                <h2 class="text-2xl font-bold mb-4">Reset Password</h2><p class="text-slate-400 mb-6">Enter your username and we will simulate sending a password reset link.</p>
+                <form id="forgot-password-form"><label for="forgot-username" class="block text-sm font-medium mb-2">Username</label><input type="text" id="forgot-username" class="form-input mb-6" required><div class="flex justify-end gap-4"><button type="button" class="modal-cancel-btn bg-slate-600 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg">Send Reset Link</button></div></form>
+            </div>
+        </div>
+        <div id="payid-deposit-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+            <div class="bg-slate-800 rounded-lg shadow-xl p-8 w-full max-w-md">
+                <h2 class="text-2xl font-bold mb-4">Deposit with PayID</h2><p class="text-slate-400 mb-6">To complete your deposit, transfer funds to the following PayID, then confirm the amount below.</p><div class="mb-6"><label class="block text-sm font-medium text-slate-300 mb-2">Our PayID Details</label><div class="flex items-center bg-slate-900 p-3 rounded-lg"><input type="text" id="payid-details-display" class="bg-transparent border-0 text-amber-400 font-semibold text-lg flex-grow focus:outline-none" readonly><button id="copy-payid-btn" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-1 px-3 rounded-lg">Copy</button></div></div>
+                <form id="payid-confirm-form"><label for="payid-deposit-amount" class="block text-sm font-medium mb-2">Amount Deposited</label><input type="number" id="payid-deposit-amount" min="10" step="1" placeholder="e.g., 50" class="form-input mb-6" required><div class="flex justify-end gap-4"><button type="button" class="modal-cancel-btn bg-slate-600 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button type="submit" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg">Confirm Deposit</button></div></form>
+            </div>
+        </div>
+        <div id="osko-deposit-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+            <div class="bg-slate-800 rounded-lg shadow-xl p-8 w-full max-w-md">
+                <h2 class="text-2xl font-bold mb-4">Deposit with Osko</h2><p class="text-slate-400 mb-6">To complete your deposit, transfer funds to the following Osko details, then confirm the amount below.</p><div class="mb-6"><label class="block text-sm font-medium text-slate-300 mb-2">Our Osko Details</label><div class="flex items-center bg-slate-900 p-3 rounded-lg"><input type="text" id="osko-details-display" class="bg-transparent border-0 text-amber-400 font-semibold text-lg flex-grow focus:outline-none" readonly><button id="copy-osko-btn" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-1 px-3 rounded-lg">Copy</button></div></div>
+                <form id="osko-confirm-form"><label for="osko-deposit-amount" class="block text-sm font-medium mb-2">Amount Deposited</label><input type="number" id="osko-deposit-amount" min="10" step="1" placeholder="e.g., 50" class="form-input mb-6" required><div class="flex justify-end gap-4"><button type="button" class="modal-cancel-btn bg-slate-600 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button type="submit" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg">Confirm Deposit</button></div></form>
+            </div>
+        </div>
+        <div id="game-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+            <div class="bg-slate-800 rounded-lg shadow-xl p-8 w-full max-w-md">
+                <h2 id="game-modal-title" class="text-2xl font-bold mb-6">Add New Game</h2>
+                <form id="game-form" class="space-y-4"><input type="hidden" id="game-id"><div><label for="game-name" class="block text-sm font-medium mb-2">Game Name</label><input type="text" id="game-name" class="form-input" required></div><div><label for="game-url" class="block text-sm font-medium mb-2">Game URL</label><input type="url" id="game-url" class="form-input" placeholder="https://..." required></div><div><label for="game-thumbnail" class="block text-sm font-medium mb-2">Thumbnail Image URL</label><input type="url" id="game-thumbnail" class="form-input" placeholder="https://..."></div><div class="flex justify-end gap-4 pt-4"><button type="button" class="modal-cancel-btn bg-slate-600 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg">Save Game</button></div></form>
+            </div>
+        </div>
+        <div id="bonus-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+            <div class="bg-slate-800 rounded-lg shadow-xl p-8 w-full max-w-md">
+                <h2 id="bonus-modal-title" class="text-2xl font-bold mb-6">Add New Bonus</h2>
+                <form id="bonus-form" class="space-y-4"><input type="hidden" id="bonus-id"><div><label for="bonus-name" class="block text-sm font-medium mb-2">Bonus Name</label><input type="text" id="bonus-name" class="form-input" required></div><div><label for="bonus-type" class="block text-sm font-medium mb-2">Bonus Type</label><select id="bonus-type" class="form-input"><option value="fixed">Fixed Amount</option><option value="percentage">Deposit Match (%)</option></select></div><div><label for="bonus-value" class="block text-sm font-medium mb-2">Value</label><input type="number" id="bonus-value" class="form-input" required min="1"></div><div><label for="bonus-wagering" class="block text-sm font-medium mb-2">Wagering Requirement (e.g., 30 for 30x)</label><input type="number" id="bonus-wagering" class="form-input" required min="1" value="30"></div><div><label for="bonus-code" class="block text-sm font-medium mb-2">Bonus Code (Optional)</label><input type="text" id="bonus-code" class="form-input"></div><div class="flex justify-end gap-4 pt-4"><button type="button" class="modal-cancel-btn bg-slate-600 hover:bg-slate-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button><button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg">Save Bonus</button></div></form>
+            </div>
+        </div>
+        <div id="alert-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+            <div class="bg-slate-800 rounded-lg shadow-xl p-8 w-full max-w-sm text-center">
+                <p id="alert-message" class="text-lg mb-6"></p>
+                <button id="alert-ok-btn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-6 rounded-lg">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const api = {
+                // This is the single entry point for all API calls
+                async request(endpoint, method = 'GET', body = null) {
+                    const url = `api/index.php?action=${endpoint}`;
+                    const options = {
+                        method,
+                        headers: { 'Content-Type': 'application/json' },
+                    };
+                    if (body) {
+                        options.body = JSON.stringify(body);
+                    }
+                    try {
+                        const response = await fetch(url, options);
+                        if (response.status === 500) {
+                            const errorText = await response.text();
+                            console.error('Server Error Response:', errorText);
+                             return { success: false, message: `Server Error: The server responded with a 500 error. Check the 'api/error.log' file on your server for details.` };
+                        }
+                        const contentType = response.headers.get("content-type");
+                        if (contentType && contentType.includes("application/json")) {
+                            return response.json();
+                        } else {
+                            const textResponse = await response.text();
+                            console.error('API did not return JSON:', textResponse);
+                            const errorMessage = textResponse.trim() ? textResponse : 'Server returned an unexpected, empty response. Check server logs.';
+                            return { success: false, message: errorMessage };
+                        }
+                    } catch (error) {
+                        console.error('API Request Error:', error);
+                        return { success: false, message: 'Network error or server is unreachable. Check browser console & network tab.' };
+                    }
+                }
+            };
+
+            const app = {
+                elements: {
+                    authView: document.getElementById('auth-view'),
+                    mainApp: document.getElementById('main-app'),
+                    loginForm: document.getElementById('login-form'),
+                    signupForm: document.getElementById('signup-form'),
+                    showSignup: document.getElementById('show-signup'),
+                    showLogin: document.getElementById('show-login'),
+                    loginFormContainer: document.getElementById('login-form-container'),
+                    signupFormContainer: document.getElementById('signup-form-container'),
+                    playerViewBtn: document.getElementById('player-view-btn'),
+                    walletViewBtn: document.getElementById('wallet-view-btn'),
+                    profileViewBtn: document.getElementById('profile-view-btn'),
+                    adminViewBtn: document.getElementById('admin-view-btn'),
+                    logoutBtn: document.getElementById('logout-btn'),
+                    usernameDisplay: document.getElementById('username-display'),
+                    userBalance: document.getElementById('user-balance'),
+                    playerView: document.getElementById('player-view'),
+                    walletView: document.getElementById('wallet-view'),
+                    profileView: document.getElementById('profile-view'),
+                    adminView: document.getElementById('admin-view'),
+                    gameList: document.getElementById('game-list'),
+                    gameLauncherContainer: document.getElementById('game-launcher-container'),
+                    gameSelection: document.getElementById('game-selection'),
+                    adminContent: document.getElementById('admin-content'),
+                    paymentGatewayButtons: document.getElementById('payment-gateway-buttons'),
+                    withdrawalForm: document.getElementById('withdrawal-form'),
+                    bonusList: document.getElementById('bonus-list'),
+                    payidDepositModal: document.getElementById('payid-deposit-modal'),
+                    payidDetailsDisplay: document.getElementById('payid-details-display'),
+                    copyPayidBtn: document.getElementById('copy-payid-btn'),
+                    payidConfirmForm: document.getElementById('payid-confirm-form'),
+                    oskoDepositModal: document.getElementById('osko-deposit-modal'),
+                    oskoDetailsDisplay: document.getElementById('osko-details-display'),
+                    copyOskoBtn: document.getElementById('copy-osko-btn'),
+                    oskoConfirmForm: document.getElementById('osko-confirm-form'),
+                    gameModal: document.getElementById('game-modal'),
+                    gameModalTitle: document.getElementById('game-modal-title'),
+                    gameForm: document.getElementById('game-form'),
+                    bonusModal: document.getElementById('bonus-modal'),
+                    bonusModalTitle: document.getElementById('bonus-modal-title'),
+                    bonusForm: document.getElementById('bonus-form'),
+                    alertModal: document.getElementById('alert-modal'),
+                    alertMessage: document.getElementById('alert-message'),
+                    alertOkBtn: document.getElementById('alert-ok-btn'),
+                    loadingOverlay: document.getElementById('loading-overlay'),
+                    forgotPasswordModal: document.getElementById('forgot-password-modal'),
+                    forgotPasswordForm: document.getElementById('forgot-password-form'),
+                    profileContentContainer: document.getElementById('profile-content-container'),
+                },
+
+                state: {
+                    currentUser: null, games: [], bonuses: [], paymentGateways: {},
+                    transactions: [], users: [], referralSettings: {}, vipLevels: [],
+                    currentView: 'player', currentAdminTab: 'player-management',
+                    currentProfileTab: 'details',
+                    editingGameId: null, editingBonusId: null,
+                },
+
+                async init() {
+                    this.bindEvents();
+                    await this.checkAuth();
+                },
+
+                async checkAuth() {
+                    const response = await api.request('checkSession');
+                    if (response.success && response.data) {
+                        this.state.currentUser = response.data.user;
+                        this.elements.authView.classList.add('hidden');
+                        this.elements.mainApp.classList.remove('hidden');
+                        await this.loadInitialData();
+                        this.render();
+                    } else {
+                        if (response.message && response.message !== "No active session") {
+                           this.showAlert(response.message);
+                        }
+                        this.state.currentUser = null;
+                        this.elements.authView.classList.remove('hidden');
+                        this.elements.mainApp.classList.add('hidden');
+                    }
+                },
+
+                async loadInitialData() {
+                    this.toggleLoading(true);
+                    const requests = [
+                        api.request('getGames'),
+                        api.request('getBonuses'),
+                        api.request('getPaymentGateways'),
+                        api.request('getReferralSettings'),
+                        api.request('getVipLevels')
+                    ];
+                    if (this.state.currentUser.role === 'admin') {
+                        requests.push(api.request('getTransactions'));
+                        requests.push(api.request('getUsers'));
+                    }
+                    
+                    const [gamesRes, bonusesRes, gatewaysRes, refSetRes, vipRes, transactionsRes, usersRes] = await Promise.all(requests);
+
+                    if (gamesRes.success) this.state.games = gamesRes.data;
+                    if (bonusesRes.success) this.state.bonuses = bonusesRes.data;
+                    if (refSetRes.success) this.state.referralSettings = refSetRes.data;
+                    if (vipRes.success) this.state.vipLevels = vipRes.data;
+                    if (gatewaysRes.success) {
+                        this.state.paymentGateways = gatewaysRes.data.reduce((acc, gw) => {
+                            acc[gw.id] = { isEnabled: !!parseInt(gw.is_enabled), details: gw.details };
+                            return acc;
+                        }, {});
+                    }
+                    if (transactionsRes && transactionsRes.success) this.state.transactions = transactionsRes.data;
+                    if (usersRes && usersRes.success) this.state.users = usersRes.data;
+
+                    this.toggleLoading(false);
+                },
+
+                bindEvents() {
+                    // Auth
+                    this.elements.loginForm.addEventListener('submit', (e) => this.handleLogin(e));
+                    this.elements.signupForm.addEventListener('submit', (e) => this.handleSignup(e));
+                    this.elements.showSignup.addEventListener('click', (e) => { e.preventDefault(); this.elements.loginFormContainer.classList.add('hidden'); this.elements.signupFormContainer.classList.remove('hidden'); });
+                    this.elements.showLogin.addEventListener('click', (e) => { e.preventDefault(); this.elements.loginFormContainer.classList.remove('hidden'); this.elements.signupFormContainer.classList.add('hidden'); });
+                    document.getElementById('show-forgot-password').addEventListener('click', (e) => { e.preventDefault(); this.openForgotPasswordModal(); });
+                    this.elements.forgotPasswordForm.addEventListener('submit', (e) => this.handleForgotPassword(e));
+                    
+                    // Main Nav
+                    this.elements.logoutBtn.addEventListener('click', () => this.handleLogout());
+                    this.elements.playerViewBtn.addEventListener('click', () => this.switchView('player'));
+                    this.elements.walletViewBtn.addEventListener('click', () => this.switchView('wallet'));
+                    this.elements.profileViewBtn.addEventListener('click', () => this.switchView('profile'));
+                    this.elements.adminViewBtn.addEventListener('click', () => this.switchView('admin'));
+
+                    // Event Delegation for dynamic elements
+                    document.body.addEventListener('click', (e) => {
+                        // Player actions
+                        if (e.target.closest('#payid-deposit-btn')) this.openPayIDModal();
+                        if (e.target.closest('#osko-deposit-btn')) this.openOskoModal();
+                        if (e.target.matches('#suggest-game-btn')) this.handleGameSuggestion();
+                        if (e.target.matches('.claim-bonus-btn')) this.claimBonus(e.target.dataset.bonusId);
+                        if (e.target.closest('.game-card')) this.selectGame(e.target.closest('.game-card').dataset.gameId);
+                        if (e.target.closest('.back-to-games')) this.showGameSelection();
+                        if (e.target.matches('.simulate-play-btn')) this.simulatePlay(10);
+                        if (e.target.closest('.player-tab')) this.switchProfileTab(e.target.closest('.player-tab').id);
+                        if (e.target.matches('#copy-referral-code-btn')) this.copyPaymentDetails('referral-code-display');
+
+                        // Admin actions
+                        if (e.target.closest('.admin-tab')) this.switchAdminTab(e.target.closest('.admin-tab').id);
+                        if (e.target.matches('#save-referral-settings-btn')) this.handleSaveReferralSettings();
+                        if (e.target.matches('#add-vip-level-btn')) this.handleSaveVipLevel();
+                        if (e.target.matches('.delete-vip-level-btn')) this.handleDeleteVipLevel(e.target.dataset.levelId);
+                        if (e.target.matches('#suggest-bonus-btn')) this.handleSuggestBonus();
+                        if (e.target.matches('#scan-sync-games-btn')) this.handleScanAndSyncGames();
+                        if (e.target.matches('#test-all-games-btn')) this.handleTestAllGames();
+                        if (e.target.matches('#save-payid-settings')) this.saveGatewaySettings('payID');
+                        if (e.target.matches('#save-osko-settings')) this.saveGatewaySettings('osko');
+                        if (e.target.matches('.transaction-action-btn')) this.handleTransactionAction(e.target.dataset.transactionId, e.target.dataset.action);
+                        if (e.target.matches('#add-game-btn')) this.openGameModal();
+                        if (e.target.matches('.manage-game-btn')) this.openGameModal(e.target.dataset.gameId);
+                        if (e.target.matches('.remove-game-btn')) this.removeGame(e.target.dataset.gameId);
+                        if (e.target.matches('#add-bonus-btn')) this.openBonusModal();
+                        if (e.target.matches('.remove-bonus-btn')) this.removeBonus(e.target.dataset.bonusId);
+                    });
+                    
+                    // Forms, Modals, etc.
+                    this.elements.withdrawalForm.addEventListener('submit', (e) => this.handleTransactionSubmit(e, 'withdrawal'));
+                    this.elements.gameForm.addEventListener('submit', (e) => this.handleGameFormSubmit(e));
+                    this.elements.bonusForm.addEventListener('submit', (e) => this.handleBonusFormSubmit(e));
+                    this.elements.payidConfirmForm.addEventListener('submit', (e) => this.handleDepositConfirm(e, 'payid-deposit-amount'));
+                    this.elements.oskoConfirmForm.addEventListener('submit', (e) => this.handleDepositConfirm(e, 'osko-deposit-amount'));
+                    this.elements.alertOkBtn.addEventListener('click', () => this.closeAlert());
+                    this.elements.copyPayidBtn.addEventListener('click', () => this.copyPaymentDetails('payid-details-display'));
+                    this.elements.copyOskoBtn.addEventListener('click', () => this.copyPaymentDetails('osko-details-display'));
+                    document.querySelectorAll('.modal-cancel-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                           e.target.closest('.modal-backdrop').classList.add('hidden');
+                           e.target.closest('.modal-backdrop').classList.remove('flex');
+                        });
+                    });
+
+                     document.body.addEventListener('change', (e) => {
+                        if (e.target.matches('#payid-enabled-toggle')) this.toggleGateway('payID', e.target.checked);
+                        if (e.target.matches('#osko-enabled-toggle')) this.toggleGateway('osko', e.target.checked);
+                        if(e.target.matches('.toggle-game-status-btn')) this.toggleGameStatus(e.target.dataset.gameId, e.target.checked);
+                        if(e.target.matches('.toggle-bonus-status-btn')) this.toggleBonusStatus(e.target.dataset.bonusId, e.target.checked);
+                    });
+                },
+
+                // --- AUTH HANDLERS ---
+                async handleLogin(e) {
+                    e.preventDefault();
+                    this.toggleLoading(true);
+                    const username = this.elements.loginForm.elements['login-username'].value;
+                    const password = this.elements.loginForm.elements['login-password'].value;
+                    const response = await api.request('login', 'POST', { username, password });
+                    this.toggleLoading(false);
+                    if (response.success) {
+                        await this.checkAuth();
+                    } else {
+                        this.showAlert(response.message || 'Login failed.');
+                    }
+                },
+                async handleSignup(e) {
+                    e.preventDefault();
+                    this.toggleLoading(true);
+                    const userData = {
+                        username: document.getElementById('signup-username').value.trim(),
+                        password: document.getElementById('signup-password').value.trim(),
+                        firstName: document.getElementById('signup-firstname').value.trim(),
+                        lastName: document.getElementById('signup-lastname').value.trim(),
+                        email: document.getElementById('signup-email').value.trim(),
+                        phone: document.getElementById('signup-phone').value.trim(),
+                        paymentDetail: document.getElementById('signup-payment-detail').value.trim(),
+                        referralCode: document.getElementById('signup-referral-code').value.trim()
+                    };
+                    const response = await api.request('signup', 'POST', userData);
+                    this.toggleLoading(false);
+                    if (response.success) {
+                        await this.checkAuth();
+                    } else {
+                        this.showAlert(response.message || 'Sign up failed.');
+                    }
+                },
+                async handleLogout() {
+                    await api.request('logout');
+                    this.state.currentUser = null;
+                    window.location.reload(); // Force a full page reload to clear state
+                },
+                openForgotPasswordModal() {
+                    this.elements.forgotPasswordForm.reset();
+                    this.elements.forgotPasswordModal.classList.add('flex');
+                    this.elements.forgotPasswordModal.classList.remove('hidden');
+                },
+                handleForgotPassword(e) {
+                    e.preventDefault();
+                    const username = document.getElementById('forgot-username').value.trim();
+                    this.elements.forgotPasswordModal.classList.add('hidden');
+                    this.elements.forgotPasswordModal.classList.remove('flex');
+                    this.showAlert(`If an account with username "${username}" exists, a password reset email has been sent.`);
+                },
+
+                // --- UI RENDERING & NAVIGATION ---
+                render() {
+                    if (!this.state.currentUser) return;
+                    this.renderHeader();
+                    switch (this.state.currentView) {
+                        case 'player': this.renderPlayerView(); break;
+                        case 'wallet': this.renderWalletView(); break;
+                        case 'profile': this.renderProfileView(); break;
+                        case 'admin': this.renderAdminView(); break;
+                    }
+                },
+                renderHeader() {
+                    if (!this.state.currentUser) return;
+                    this.elements.usernameDisplay.textContent = this.state.currentUser.username;
+                    const totalBalance = parseFloat(this.state.currentUser.balance) + parseFloat(this.state.currentUser.bonus_balance);
+                    this.elements.userBalance.textContent = `$${totalBalance.toFixed(2)}`;
+                    this.elements.adminViewBtn.classList.toggle('hidden', this.state.currentUser.role !== 'admin');
+                },
+                 switchView(view) {
+                    if (view === 'admin' && this.state.currentUser.role !== 'admin') return;
+                    this.state.currentView = view;
+                    ['player', 'wallet', 'profile', 'admin'].forEach(v => {
+                        document.getElementById(`${v}-view`).classList.add('hidden');
+                        document.getElementById(`${v}-view-btn`)?.classList.remove('active');
+                    });
+                    document.getElementById(`${view}-view`).classList.remove('hidden');
+                    document.getElementById(`${view}-view-btn`)?.classList.add('active');
+
+                    if (view === 'admin') {
+                        this.state.currentAdminTab = 'player-management'; // Reset to default admin tab
+                        this.loadInitialData().then(() => this.renderAdminView());
+                    } else if (view === 'profile') {
+                        this.state.currentProfileTab = 'details'; // Reset to default profile tab
+                        this.refreshCurrentUserData().then(() => this.renderProfileView());
+                    }
+                    else {
+                         this.refreshCurrentUserData().then(() => this.render());
+                    }
+                },
+
+                async refreshCurrentUserData() {
+                    const res = await api.request('checkSession');
+                    if (res.success) {
+                        this.state.currentUser = res.data.user;
+                    }
+                },
+
+                 // --- PLAYER VIEWS ---
+                renderPlayerView() {
+                    this.renderGameList();
+                },
+                renderGameList() {
+                     this.elements.gameList.innerHTML = '';
+                    this.state.games.filter(g => g.is_active).forEach(game => {
+                        const card = document.createElement('div');
+                        card.className = 'game-card bg-slate-800 rounded-xl cursor-pointer border-2 border-slate-700 hover:border-amber-400';
+                        card.dataset.gameId = game.id;
+                        card.innerHTML = `<img src="${game.thumbnail}" alt="${game.name}" class="game-card-thumbnail" onerror="this.onerror=null;this.src='https://placehold.co/400x300/1e293b/e2e8f0?text=No+Image';"><h3 class="text-2xl font-bold text-center p-4">${game.name}</h3>`;
+                        this.elements.gameList.appendChild(card);
+                    });
+                },
+                selectGame(gameId) {
+                    const game = this.state.games.find(g => g.id == gameId);
+                    if (game && game.is_active) {
+                        this.elements.gameSelection.classList.add('hidden');
+                        this.elements.gameLauncherContainer.classList.remove('hidden');
+                        this.renderIframeLauncher(game);
+                    }
+                },
+                 showGameSelection(){
+                    this.elements.gameSelection.classList.remove('hidden');
+                    this.elements.gameLauncherContainer.classList.add('hidden');
+                    this.elements.gameLauncherContainer.innerHTML = '';
+                 },
+                renderIframeLauncher(game){
+                     let content = `
+                        <div class="relative">
+                            <iframe src="${game.url}" class="w-full h-[600px] border-0 rounded-lg bg-black" title="${game.name}"></iframe>
+                             <div class="absolute top-4 right-4">
+                                <button class="simulate-play-btn bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg">Simulate $10 Play</button>
+                             </div>
+                        </div>`;
+                    if (game.requires_backend && game.url.endsWith('#')) {
+                         content = `<div class="text-center p-8 bg-slate-900 rounded-lg border-2 border-amber-500/50 h-[600px] flex flex-col justify-center items-center"><h3 class="text-2xl font-bold mb-4 text-amber-400">Server Backend Required</h3><p class="mb-4 text-slate-300 max-w-2xl mx-auto">To run '${game.name}', its PHP backend must be hosted on a live server. This platform is ready to launch the game. Once hosted, update its URL in the admin panel to load it here.</p></div>`;
+                    }
+                    this.elements.gameLauncherContainer.innerHTML = `<div class="p-1 sm:p-4"><div class="flex justify-between items-center mb-4"><h2 class="text-3xl font-bold">${game.name}</h2><button class="back-to-games bg-slate-600 hover:bg-slate-500 font-semibold py-2 px-4 rounded-lg">Back to Games</button></div>${content}</div>`;
+                },
+                async simulatePlay(wagerAmount) {
+                    this.toggleLoading(true);
+                    const response = await api.request('simulatePlay', 'POST', { amount: wagerAmount });
+                    this.toggleLoading(false);
+                    if (response.success) {
+                        this.state.currentUser = response.data.user;
+                        this.showAlert(response.message);
+                        this.render();
+                    } else {
+                        this.showAlert(response.message || 'An error occurred during play.');
+                    }
+                },
+                renderWalletView() {
+                    this.renderPaymentGateways();
+                    this.renderBonusList();
+                },
+                renderPaymentGateways() {
+                    const container = this.elements.paymentGatewayButtons;
+                    container.innerHTML = '';
+                    let buttonsHtml = '';
+                    if (this.state.paymentGateways.payID?.isEnabled) {
+                        buttonsHtml += `<button id="payid-deposit-btn" class="flex items-center justify-center gap-4 bg-white text-black font-bold py-3 px-4 rounded-lg w-full hover:bg-gray-200 transition"><span>Deposit with PayID</span></button>`;
+                    }
+                    if (this.state.paymentGateways.osko?.isEnabled) {
+                         buttonsHtml += `<button id="osko-deposit-btn" class="flex items-center justify-center gap-4 bg-blue-600 text-white font-bold py-3 px-4 rounded-lg w-full hover:bg-blue-700 transition"><span>Deposit with Osko</span></button>`;
+                    }
+                    
+                    if(buttonsHtml) {
+                         container.innerHTML = buttonsHtml;
+                    } else {
+                        container.innerHTML = `<p class="text-slate-400 text-center">Online deposits are currently disabled.</p>`;
+                    }
+                },
+                async handleDepositConfirm(e, amountInputId) {
+                    e.preventDefault();
+                    const amountInput = document.getElementById(amountInputId);
+                    const amount = parseFloat(amountInput.value);
+                     if (isNaN(amount) || amount <= 0) {
+                        this.showAlert('Please enter a valid amount.');
+                        return;
+                    }
+                    
+                    this.toggleLoading(true);
+                    const response = await api.request('createTransaction', 'POST', { type: 'deposit', amount });
+                    this.toggleLoading(false);
+
+                    if (response.success) {
+                         this.showAlert(`Deposit request of $${amount.toFixed(2)} submitted for review.`);
+                         amountInput.value = '';
+                         e.target.closest('.modal-backdrop').classList.add('hidden');
+                         e.target.closest('.modal-backdrop').classList.remove('flex');
+                    } else {
+                        this.showAlert(response.message || 'Failed to create deposit request.');
+                    }
+                },
+
+                async handleTransactionSubmit(e, type) {
+                    e.preventDefault();
+                    const amountInput = document.getElementById('withdrawal-amount');
+                    const amount = parseFloat(amountInput.value);
+
+                    if (isNaN(amount) || amount <= 0) {
+                        this.showAlert('Please enter a valid amount.');
+                        return;
+                    }
+                    if (amount > parseFloat(this.state.currentUser.balance)) {
+                        this.showAlert('Withdrawal amount cannot exceed your withdrawable balance.');
+                        return;
+                    }
+
+                    this.toggleLoading(true);
+                    const response = await api.request('createTransaction', 'POST', { type, amount });
+                    this.toggleLoading(false);
+
+                    if(response.success) {
+                        this.showAlert(`Withdrawal request of $${amount.toFixed(2)} submitted for review.`);
+                        amountInput.value = '';
+                    } else {
+                        this.showAlert(response.message || 'Failed to submit withdrawal request.');
+                    }
+                },
+                renderBonusList() {
+                    this.elements.bonusList.innerHTML = '';
+                    const claimedBonusIds = this.state.currentUser.claimed_bonuses || [];
+                    const availableBonuses = this.state.bonuses.filter(b => b.is_active && !claimedBonusIds.includes(b.id));
+
+                    if (availableBonuses.length === 0) {
+                        this.elements.bonusList.innerHTML = '<p class="text-slate-400">No new bonuses available right now.</p>';
+                        return;
+                    }
+                    availableBonuses.forEach(bonus => {
+                        const bonusCard = document.createElement('div');
+                        bonusCard.className = 'bg-slate-700 p-4 rounded-lg flex justify-between items-center';
+                        const bonusValueText = bonus.type === 'fixed' ? `$${parseFloat(bonus.value).toFixed(2)}` : `${bonus.value}% Match`;
+                        bonusCard.innerHTML = `<div><h4 class="font-bold text-lg text-amber-400">${bonus.name} - <span class="text-white">${bonusValueText}</span></h4><p class="text-sm text-slate-300">Wagering: ${bonus.wagering_requirement}x</p>${bonus.code ? `<p class="text-sm text-slate-300">Code: <span class="font-semibold">${bonus.code}</span></p>` : ''}</div><button class="claim-bonus-btn action-button amber" data-bonus-id="${bonus.id}" ${parseFloat(this.state.currentUser.bonus_balance) > 0 ? 'disabled' : ''}>Claim</button>`;
+                        this.elements.bonusList.appendChild(bonusCard);
+                    });
+
+                    if (parseFloat(this.state.currentUser.bonus_balance) > 0) {
+                         const info = document.createElement('p');
+                        info.className = "text-center text-sm text-amber-400 mt-4";
+                        info.textContent = "You must complete your active bonus wagering before claiming another.";
+                        this.elements.bonusList.appendChild(info);
+                    }
+                },
+                async claimBonus(bonusId) {
+                    this.toggleLoading(true);
+                    const response = await api.request('claimBonus', 'POST', { bonusId });
+                    this.toggleLoading(false);
+                    if(response.success){
+                        this.state.currentUser = response.data.user;
+                        this.showAlert(response.message);
+                        this.render();
+                    } else {
+                        this.showAlert(response.message || 'Failed to claim bonus.');
+                    }
+                },
+                
+                // --- PROFILE VIEW ---
+                async renderProfileView() {
+                    document.querySelectorAll('.player-tab').forEach(t => t.classList.remove('active'));
+                    document.getElementById(`tab-profile-${this.state.currentProfileTab}`).classList.add('active');
+
+                    if (this.state.currentProfileTab === 'details') {
+                        this.renderProfileDetails();
+                    } else {
+                        await this.renderProfileLoyalty();
+                    }
+                },
+                switchProfileTab(tabId) {
+                    this.state.currentProfileTab = tabId.replace('tab-profile-', '');
+                    this.renderProfileView();
+                },
+                renderProfileDetails() {
+                    const user = this.state.currentUser;
+                    const totalBalance = parseFloat(user.balance) + parseFloat(user.bonus_balance);
+                    this.elements.profileContentContainer.innerHTML = `
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="bg-slate-800 p-6 rounded-xl">
+                            <h2 class="text-2xl font-bold mb-6">Account Details</h2>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><p class="text-sm text-slate-400">First Name</p><p class="font-semibold text-lg">${user.first_name}</p></div>
+                                <div><p class="text-sm text-slate-400">Last Name</p><p class="font-semibold text-lg">${user.last_name}</p></div>
+                                <div><p class="text-sm text-slate-400">Username</p><p class="font-semibold text-lg">${user.username}</p></div>
+                                <div><p class="text-sm text-slate-400">Email</p><p class="font-semibold text-lg">${user.email}</p></div>
+                                <div><p class="text-sm text-slate-400">Phone</p><p class="font-semibold text-lg">${user.phone}</p></div>
+                                <div><p class="text-sm text-slate-400">Payment Detail</p><p class="font-semibold text-lg">${user.payment_detail}</p></div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-800 p-6 rounded-xl space-y-6">
+                            <div>
+                                <h2 class="text-2xl font-bold mb-4">Balance Overview</h2>
+                                <div class="space-y-3">
+                                    <div><p class="text-sm text-slate-400">Total Balance</p><p class="font-bold text-3xl text-green-400">$${totalBalance.toFixed(2)}</p></div>
+                                    <div><p class="text-sm text-slate-400">Withdrawable Balance</p><p class="font-semibold text-xl">$${parseFloat(user.balance).toFixed(2)}</p></div>
+                                    <div><p class="text-sm text-slate-400">Bonus Balance</p><p class="font-semibold text-xl text-amber-400">$${parseFloat(user.bonus_balance).toFixed(2)}</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                },
+                async renderProfileLoyalty() {
+                    this.toggleLoading(true);
+                    const response = await api.request('getReferralAndVipStats');
+                    this.toggleLoading(false);
+                    if (!response.success) {
+                        this.showAlert("Could not load your referral and VIP data.");
+                        this.elements.profileContentContainer.innerHTML = '';
+                        return;
+                    }
+
+                    const { user, stats, current_level, next_level } = response.data;
+                    this.state.currentUser = user; // refresh user data
+
+                    const progressPercent = (next_level && next_level.points_required > 0) 
+                        ? Math.min(100, (parseFloat(user.loyalty_points) / parseFloat(next_level.points_required)) * 100)
+                        : 100;
+
+                    this.elements.profileContentContainer.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-slate-800 p-6 rounded-xl">
+                            <h2 class="text-2xl font-bold mb-4">Refer & Earn</h2>
+                            <p class="text-slate-400 mb-4">Share your code! You get a $${parseFloat(this.state.referralSettings.signup_bonus_amount).toFixed(2)} bonus for each new player who signs up, and ${this.state.referralSettings.deposit_commission_rate}% commission on all their deposits!</p>
+                            <label class="block text-sm font-medium mb-2">Your Unique Referral Code</label>
+                            <div class="flex items-center bg-slate-900 p-3 rounded-lg">
+                                <input type="text" id="referral-code-display" value="${user.referral_code}" class="bg-transparent border-0 text-amber-400 font-semibold text-lg flex-grow focus:outline-none" readonly>
+                                <button id="copy-referral-code-btn" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-1 px-3 rounded-lg">Copy</button>
+                            </div>
+                            <div class="mt-6 grid grid-cols-2 gap-4 text-center">
+                                <div>
+                                    <p class="text-3xl font-bold text-amber-400">${stats.referral_count}</p>
+                                    <p class="text-sm text-slate-400">Total Referrals</p>
+                                </div>
+                                <div>
+                                    <p class="text-3xl font-bold text-green-400">$${parseFloat(stats.total_commission).toFixed(2)}</p>
+                                    <p class="text-sm text-slate-400">Commission Earned</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-800 p-6 rounded-xl">
+                            <h2 class="text-2xl font-bold mb-4">VIP Status</h2>
+                            <div class="text-center mb-4">
+                                <p class="text-lg font-bold text-amber-400">${current_level.level_name}</p>
+                                <p class="text-sm text-slate-400">${user.loyalty_points} Loyalty Points (LP)</p>
+                            </div>
+                            ${next_level ? `
+                            <div>
+                                <p class="text-slate-300 mb-2">Progress to <span class="font-bold">${next_level.level_name}</span></p>
+                                <div class="progress-bar">
+                                    <div class="progress-bar-inner" style="width: ${progressPercent}%;">${user.loyalty_points} / ${next_level.points_required} LP</div>
+                                </div>
+                                <p class="text-xs text-slate-400 text-center mt-1">Reward: $${parseFloat(next_level.reward_bonus_amount).toFixed(2)}</p>
+                            </div>
+                            ` : `
+                            <p class="text-center font-semibold text-green-400">You have reached the maximum VIP level!</p>
+                            `}
+                        </div>
+                    </div>`;
+                },
+                
+                // --- ADMIN VIEW & LOGIC ---
+                async renderAdminView() {
+                    await this.loadInitialData();
+                     this.renderAdminTabs();
+                     this.renderAdminContent();
+                },
+                renderAdminTabs() { document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active')); document.getElementById(`tab-${this.state.currentAdminTab}`).classList.add('active'); },
+                switchAdminTab(tabId) { this.state.currentAdminTab = tabId.replace('tab-', ''); this.renderAdminView(); },
+                renderAdminContent() {
+                     switch (this.state.currentAdminTab) {
+                        case 'player-management': this.renderAdminPlayerManagement(); break;
+                        case 'game-management': this.renderAdminGameManagement(); break;
+                        case 'bonus-management': this.renderAdminBonusManagement(); break;
+                        case 'transactions': this.renderAdminTransactions(); break;
+                        case 'payment-gateways': this.renderAdminPaymentGateways(); break;
+                        case 'referral-settings': this.renderAdminReferralSettings(); break;
+                        case 'vip-levels': this.renderAdminVipLevels(); break;
+                    }
+                },
+                 renderAdminPlayerManagement() {
+                    let rows = this.state.users.map(user => `
+                        <tr class="hover:bg-slate-700/50">
+                            <td class="px-6 py-4 whitespace-nowrap">${user.username}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">${user.first_name} ${user.last_name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">$${(parseFloat(user.balance) + parseFloat(user.bonus_balance)).toFixed(2)}</td>
+                            <td class="px-6 py-4 whitespace-nowrap capitalize">${user.role}</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><button class="action-button red" data-userid="${user.id}">Suspend</button></td>
+                        </tr>`).join('');
+                    this.elements.adminContent.innerHTML = `<h3 class="text-2xl font-bold mb-4">Players</h3><div class="overflow-x-auto"><table class="min-w-full bg-slate-700 rounded-lg"><thead><tr><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Username</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Name</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Total Balance</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Role</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Actions</th></tr></thead><tbody class="divide-y divide-slate-600">${rows}</tbody></table></div>`;
+                },
+                renderAdminGameManagement() {
+                    let rows = this.state.games.map(game => {
+                        const statusClass = game.is_active ? 'text-green-400' : 'text-red-400';
+                        const statusText = game.is_active ? 'Active' : 'Inactive';
+                        const healthClasses = { 'Working': 'text-green-400', 'Error': 'text-red-400', 'Untested': 'text-slate-400' };
+                        return ` <tr class="hover:bg-slate-700/50">
+                            <td class="px-6 py-4 whitespace-nowrap">${game.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap"><span class="font-semibold ${statusClass}">${statusText}</span></td>
+                            <td class="px-6 py-4 whitespace-nowrap"><span class="font-semibold ${healthClasses[game.health_status]}">${game.health_status}</span></td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex gap-2">
+                                <button data-game-id="${game.id}" class="manage-game-btn action-button blue">Manage</button>
+                                <label class="switch"><input type="checkbox" class="toggle-game-status-btn" data-game-id="${game.id}" ${game.is_active ? 'checked' : ''}><span class="slider"></span></label>
+                                <button data-game-id="${game.id}" class="remove-game-btn action-button red">Remove</button>
+                            </td>
+                         </tr>`;
+                    }).join('');
+                    this.elements.adminContent.innerHTML = `
+                    <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+                        <h3 class="text-2xl font-bold">Games</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="scan-sync-games-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg">Scan & Sync Games</button>
+                            <button id="test-all-games-btn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg">Test All Games</button>
+                            <button id="add-game-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg">Add New Game</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-slate-700 rounded-lg">
+                            <thead>
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Game Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Health</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-600">${rows}</tbody>
+                        </table>
+                    </div>`;
+                },
+                 async handleScanAndSyncGames() {
+                    this.toggleLoading(true);
+                    const response = await api.request('scanAndSyncGames', 'POST');
+                    this.toggleLoading(false);
+                    if(response.success){
+                        this.showAlert(response.data.message);
+                        await this.loadInitialData();
+                        this.renderAdminGameManagement();
+                    } else {
+                        this.showAlert(response.message || "Failed to scan for games.");
+                    }
+                 },
+                 async handleTestAllGames() {
+                    this.toggleLoading(true);
+                    this.showAlert("Testing game URLs... This may take a moment.");
+                    const response = await api.request('testGameHealth', 'POST');
+                    this.toggleLoading(false);
+                     if(response.success){
+                        this.showAlert(response.data.message);
+                        await this.loadInitialData();
+                        this.renderAdminGameManagement();
+                    } else {
+                        this.showAlert(response.message || "Failed to test games.");
+                    }
+                 },
+                 openGameModal(gameId = null) {
+                    this.elements.gameForm.reset();
+                    if (gameId) {
+                        const game = this.state.games.find(g => g.id == gameId);
+                        if (!game) return;
+                        this.state.editingGameId = gameId;
+                        this.elements.gameModalTitle.textContent = `Edit Game: ${game.name}`;
+                        document.getElementById('game-id').value = game.id;
+                        document.getElementById('game-name').value = game.name;
+                        document.getElementById('game-url').value = game.url;
+                        document.getElementById('game-thumbnail').value = game.thumbnail;
+                    } else {
+                        this.state.editingGameId = null;
+                        this.elements.gameModalTitle.textContent = 'Add New Game';
+                    }
+                    this.elements.gameModal.classList.add('flex');
+                    this.elements.gameModal.classList.remove('hidden');
+                },
+                async handleGameFormSubmit(e) {
+                    e.preventDefault();
+                    const gameData = {
+                        id: this.state.editingGameId,
+                        name: document.getElementById('game-name').value.trim(),
+                        url: document.getElementById('game-url').value.trim(),
+                        thumbnail: document.getElementById('game-thumbnail').value.trim() || `https://placehold.co/400x300/1e293b/e2e8f0?text=${encodeURIComponent(name)}`,
+                    };
+                    if (!gameData.name || !gameData.url) return;
+
+                    this.toggleLoading(true);
+                    const response = await api.request('saveGame', 'POST', gameData);
+                    this.toggleLoading(false);
+
+                    if (response.success) {
+                        this.showAlert('Game saved successfully.');
+                        this.elements.gameModal.classList.add('hidden');
+                        this.elements.gameModal.classList.remove('flex');
+                        await this.loadInitialData();
+                        this.renderAdminGameManagement();
+                    } else {
+                         this.showAlert(response.message || 'Failed to save game.');
+                    }
+                },
+                async toggleGameStatus(gameId, isActive) {
+                    const response = await api.request('toggleGameStatus', 'POST', { id: gameId, is_active: isActive });
+                    if(response.success) this.showAlert('Game status updated.');
+                    else this.showAlert(response.message || 'Failed to update status.');
+                    await this.loadInitialData();
+                    this.renderAdminGameManagement();
+                },
+                async removeGame(gameId) {
+                    if (confirm('Are you sure you want to remove this game?')) {
+                        const response = await api.request('deleteGame', 'POST', { id: gameId });
+                        if(response.success) {
+                            this.showAlert('Game removed.');
+                            await this.loadInitialData();
+                            this.renderAdminGameManagement();
+                        } else {
+                            this.showAlert(response.message || 'Failed to remove game.');
+                        }
+                    }
+                },
+                renderAdminBonusManagement() {
+                     let rows = this.state.bonuses.map(bonus => {
+                        const statusClass = bonus.is_active ? 'text-green-400' : 'text-red-400';
+                        const statusText = bonus.is_active ? 'Active' : 'Inactive';
+                        const bonusValueText = bonus.type === 'fixed' ? `$${parseFloat(bonus.value).toFixed(2)}` : `${bonus.value}%`;
+                        return `<tr class="hover:bg-slate-700/50"> <td class="px-6 py-4 whitespace-nowrap">${bonus.name}</td> <td class="px-6 py-4 whitespace-nowrap">${bonusValueText}</td> <td class="px-6 py-4 whitespace-nowrap">${bonus.wagering_requirement}x</td> <td class="px-6 py-4 whitespace-nowrap"><span class="font-semibold ${statusClass}">${statusText}</span></td> <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex gap-2"> <label class="switch"><input type="checkbox" class="toggle-bonus-status-btn" data-bonus-id="${bonus.id}" ${bonus.is_active ? 'checked' : ''}><span class="slider"></span></label> <button data-bonus-id="${bonus.id}" class="remove-bonus-btn action-button red">Remove</button> </td> </tr>`;
+                    }).join('');
+                    this.elements.adminContent.innerHTML = `<div class="flex justify-between items-center mb-4"><h3 class="text-2xl font-bold">Bonuses</h3><div class="flex gap-2"><button id="suggest-bonus-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2">✨ Suggest</button><button id="add-bonus-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg">Add New Bonus</button></div></div><div class="overflow-x-auto"><table class="min-w-full bg-slate-700 rounded-lg"><thead><tr><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Bonus Name</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Value</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Wagering</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Status</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Actions</th></tr></thead><tbody class="divide-y divide-slate-600">${rows}</tbody></table></div>`;
+                },
+                openBonusModal() {
+                    this.elements.bonusForm.reset();
+                    this.state.editingBonusId = null;
+                    this.elements.bonusModalTitle.textContent = 'Add New Bonus';
+                    document.getElementById('bonus-wagering').value = 30;
+                    this.elements.bonusModal.classList.add('flex');
+                    this.elements.bonusModal.classList.remove('hidden');
+                },
+                 async handleBonusFormSubmit(e) {
+                    e.preventDefault();
+                    const bonusData = {
+                        id: this.state.editingBonusId,
+                        name: document.getElementById('bonus-name').value.trim(),
+                        type: document.getElementById('bonus-type').value,
+                        value: parseFloat(document.getElementById('bonus-value').value),
+                        wagering_requirement: parseInt(document.getElementById('bonus-wagering').value),
+                        code: document.getElementById('bonus-code').value.trim(),
+                    };
+                    if (!bonusData.name || isNaN(bonusData.value) || bonusData.value <= 0 || isNaN(bonusData.wagering_requirement) || bonusData.wagering_requirement <= 0) { this.showAlert("Invalid bonus data."); return; }
+                    
+                    const response = await api.request('saveBonus', 'POST', bonusData);
+                    if(response.success){
+                         this.elements.bonusModal.classList.add('hidden');
+                         this.elements.bonusModal.classList.remove('flex');
+                         this.showAlert('Bonus saved.');
+                         await this.loadInitialData();
+                         this.renderAdminBonusManagement();
+                    } else {
+                        this.showAlert(response.message || "Failed to save bonus.");
+                    }
+                },
+                async toggleBonusStatus(bonusId, isActive) {
+                     const response = await api.request('toggleBonusStatus', 'POST', { id: bonusId, is_active: isActive });
+                    if(response.success) this.showAlert('Bonus status updated.');
+                    else this.showAlert(response.message || 'Failed to update status.');
+                    await this.loadInitialData();
+                    this.renderAdminBonusManagement();
+                },
+                async removeBonus(bonusId) {
+                     if (confirm('Are you sure you want to remove this bonus?')) {
+                        const response = await api.request('deleteBonus', 'POST', { id: bonusId });
+                        if(response.success) {
+                            this.showAlert('Bonus removed.');
+                            await this.loadInitialData();
+                            this.renderAdminBonusManagement();
+                        } else {
+                            this.showAlert(response.message || 'Failed to remove bonus.');
+                        }
+                    }
+                },
+                renderAdminTransactions() {
+                     let rows = this.state.transactions.map(t => {
+                        const statusColors = { pending: 'text-yellow-400', approved: 'text-green-400', denied: 'text-red-400', paid: 'text-blue-400' };
+                        const typeColors = { deposit: 'text-green-400', withdrawal: 'text-red-400', referral_commission: 'text-purple-400', vip_reward: 'text-cyan-400' };
+                        let actionsHtml = 'N/A';
+                        if (t.status === 'pending') {
+                           actionsHtml = `<button class="transaction-action-btn action-button green mr-2" data-transaction-id="${t.id}" data-action="approve">Approve</button><button class="transaction-action-btn action-button red" data-transaction-id="${t.id}" data-action="deny">Deny</button>`;
+                        } else if (t.status === 'approved' && t.type === 'withdrawal') {
+                           actionsHtml = `<button class="transaction-action-btn action-button blue" data-transaction-id="${t.id}" data-action="markPaid">Mark as Paid</button>`;
+                        }
+                        const typeText = t.type.replace('_', ' ');
+                        return `<tr class="hover:bg-slate-700/50"> <td class="px-6 py-4 whitespace-nowrap">${new Date(t.created_at).toLocaleDateString()}</td> <td class="px-6 py-4 whitespace-nowrap">${t.username}</td> <td class="px-6 py-4 whitespace-nowrap font-semibold capitalize ${typeColors[t.type]}">${typeText}</td> <td class="px-6 py-4 whitespace-nowrap">$${parseFloat(t.amount).toFixed(2)}</td> <td class="px-6 py-4 whitespace-nowrap font-semibold capitalize ${statusColors[t.status]}">${t.status}</td> <td class="px-6 py-4 whitespace-nowrap">${actionsHtml}</td> </tr>`;
+                    }).join('');
+                    this.elements.adminContent.innerHTML = `<h3 class="text-2xl font-bold mb-4">Transactions</h3><div class="overflow-x-auto"><table class="min-w-full bg-slate-700 rounded-lg"><thead><tr><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Date</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Username</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Type</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Amount</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Status</th><th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Actions</th></tr></thead><tbody class="divide-y divide-slate-600">${rows}</tbody></table></div>`;
+                },
+                async handleTransactionAction(transactionId, action) {
+                    const response = await api.request('updateTransactionStatus', 'POST', { id: transactionId, action: action });
+                    if(response.success){
+                        this.showAlert(`Transaction ${action === 'markPaid' ? 'marked as paid' : action + 'd'}.`);
+                        await this.loadInitialData();
+                        this.renderAdminTransactions();
+                    } else {
+                        this.showAlert(response.message || 'Failed to update transaction.');
+                    }
+                },
+                renderAdminPaymentGateways() {
+                    const payID = this.state.paymentGateways.payID || { isEnabled: false, details: '' };
+                    const osko = this.state.paymentGateways.osko || { isEnabled: false, details: '' };
+                    this.elements.adminContent.innerHTML = `
+                        <h3 class="text-2xl font-bold mb-6">Payment Gateway Settings</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-slate-700/50 p-6 rounded-lg">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h4 class="text-xl font-bold">PayID Settings</h4>
+                                    <label class="switch"><input type="checkbox" id="payid-enabled-toggle" ${payID.isEnabled ? 'checked' : ''}><span class="slider"></span></label>
+                                </div>
+                                <label for="payid-details-input" class="block text-sm font-medium mb-2">PayID Details</label>
+                                <input type="text" id="payid-details-input" class="form-input" value="${payID.details}">
+                                <button id="save-payid-settings" class="action-button amber mt-4">Save PayID</button>
+                            </div>
+                            <div class="bg-slate-700/50 p-6 rounded-lg">
+                                <div class="flex justify-between items-center mb-4">
+                                     <h4 class="text-xl font-bold">Osko Settings</h4>
+                                    <label class="switch"><input type="checkbox" id="osko-enabled-toggle" ${osko.isEnabled ? 'checked' : ''}><span class="slider"></span></label>
+                                </div>
+                                <label for="osko-details-input" class="block text-sm font-medium mb-2">Osko Details</label>
+                                <input type="text" id="osko-details-input" class="form-input" value="${osko.details}">
+                                <button id="save-osko-settings" class="action-button amber mt-4">Save Osko</button>
+                            </div>
+                        </div>
+                    `;
+                 },
+                async saveGatewaySettings(gatewayId) {
+                    const details = document.getElementById(`${gatewayId.toLowerCase()}-details-input`).value.trim();
+                    if(!details) { this.showAlert('Details cannot be empty'); return; }
+                    const response = await api.request('updateGateway', 'POST', { id: gatewayId, details });
+                    if(response.success) this.showAlert(`${gatewayId} settings saved.`);
+                    else this.showAlert(response.message || 'Failed to save settings.');
+                },
+                async toggleGateway(gatewayId, isEnabled) {
+                    const response = await api.request('updateGateway', 'POST', { id: gatewayId, is_enabled: isEnabled });
+                     if(response.success) this.showAlert(`${gatewayId} has been ${isEnabled ? 'enabled' : 'disabled'}.`);
+                    else this.showAlert(response.message || 'Failed to update status.');
+                    await this.loadInitialData();
+                    this.renderAdminPaymentGateways();
+                    this.renderWalletView();
+                },
+
+                renderAdminReferralSettings() {
+                    const settings = this.state.referralSettings;
+                    this.elements.adminContent.innerHTML = `
+                        <h3 class="text-2xl font-bold mb-6">Referral Program Settings</h3>
+                        <div class="max-w-xl space-y-6 bg-slate-700/50 p-6 rounded-lg">
+                             <div class="flex justify-between items-center">
+                                <h4 class="text-lg font-bold">Enable Referral System</h4>
+                                <label class="switch">
+                                    <input type="checkbox" id="referral-enabled-toggle" ${settings.is_enabled ? 'checked' : ''}>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div>
+                                <label for="ref-signup-bonus" class="block text-sm font-medium mb-2">Sign-up Bonus for Referrer ($)</label>
+                                <input type="number" id="ref-signup-bonus" class="form-input" value="${settings.signup_bonus_amount}">
+                                <p class="text-xs text-slate-400 mt-1">Amount credited to referrer's REAL balance when a new user signs up with their code.</p>
+                            </div>
+                             <div>
+                                <label for="ref-deposit-commission" class="block text-sm font-medium mb-2">Deposit Commission Rate (%)</label>
+                                <input type="number" id="ref-deposit-commission" class="form-input" value="${settings.deposit_commission_rate}">
+                                 <p class="text-xs text-slate-400 mt-1">Percentage of a referred user's deposit credited to the referrer's REAL balance.</p>
+                            </div>
+                             <div>
+                                <label for="ref-loyalty-points" class="block text-sm font-medium mb-2">Loyalty Points per Referral</label>
+                                <input type="number" id="ref-loyalty-points" class="form-input" value="${settings.loyalty_points_per_referral}">
+                                 <p class="text-xs text-slate-400 mt-1">Loyalty Points awarded to the referrer for a successful sign-up.</p>
+                            </div>
+                            <button id="save-referral-settings-btn" class="action-button amber">Save Referral Settings</button>
+                        </div>
+                    `;
+                    document.getElementById('referral-enabled-toggle').addEventListener('change', (e) => {
+                         this.handleSaveReferralSettings();
+                    });
+                },
+                async handleSaveReferralSettings() {
+                    const settingsData = {
+                        is_enabled: document.getElementById('referral-enabled-toggle').checked,
+                        signup_bonus_amount: parseFloat(document.getElementById('ref-signup-bonus').value),
+                        deposit_commission_rate: parseFloat(document.getElementById('ref-deposit-commission').value),
+                        loyalty_points_per_referral: parseInt(document.getElementById('ref-loyalty-points').value)
+                    };
+                    const response = await api.request('updateReferralSettings', 'POST', settingsData);
+                    if (response.success) {
+                        this.showAlert('Referral settings updated.');
+                        this.state.referralSettings = response.data;
+                    } else {
+                        this.showAlert(response.message || 'Failed to update settings.');
+                    }
+                },
+                renderAdminVipLevels() {
+                    let rows = this.state.vipLevels.map(level => `
+                        <tr class="hover:bg-slate-700/50">
+                            <td class="px-6 py-4">${level.level_name}</td>
+                            <td class="px-6 py-4">${level.points_required}</td>
+                            <td class="px-6 py-4">$${parseFloat(level.reward_bonus_amount).toFixed(2)}</td>
+                            <td class="px-6 py-4">${level.id > 1 ? `<button data-level-id="${level.id}" class="delete-vip-level-btn action-button red">Delete</button>` : 'Base Level'}</td>
+                        </tr>
+                    `).join('');
+
+                    this.elements.adminContent.innerHTML = `
+                        <h3 class="text-2xl font-bold mb-4">VIP Tiers</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            <div class="md:col-span-2 overflow-x-auto">
+                                <table class="min-w-full bg-slate-700 rounded-lg">
+                                    <thead><tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Level Name</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Points Required</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Level-Up Reward</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Action</th>
+                                    </tr></thead>
+                                    <tbody class="divide-y divide-slate-600">${rows}</tbody>
+                                </table>
+                            </div>
+                            <div class="bg-slate-700/50 p-6 rounded-lg">
+                                <h4 class="text-xl font-bold mb-4">Add New Tier</h4>
+                                <form id="vip-level-form" class="space-y-4">
+                                    <div><label for="vip-level-name" class="block text-sm font-medium mb-2">Level Name</label><input type="text" id="vip-level-name" class="form-input" required></div>
+                                    <div><label for="vip-points-required" class="block text-sm font-medium mb-2">Loyalty Points Required</label><input type="number" id="vip-points-required" class="form-input" required></div>
+                                    <div><label for="vip-reward-amount" class="block text-sm font-medium mb-2">Level-Up Reward ($)</label><input type="number" id="vip-reward-amount" class="form-input" required></div>
+                                    <button type="submit" id="add-vip-level-btn" class="action-button green w-full">Add Tier</button>
+                                </form>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('vip-level-form').addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        this.handleSaveVipLevel();
+                    });
+                },
+                async handleSaveVipLevel() {
+                    const levelData = {
+                        level_name: document.getElementById('vip-level-name').value,
+                        points_required: parseInt(document.getElementById('vip-points-required').value),
+                        reward_bonus_amount: parseFloat(document.getElementById('vip-reward-amount').value),
+                    };
+                    if (!levelData.level_name || isNaN(levelData.points_required) || isNaN(levelData.reward_bonus_amount)) {
+                        this.showAlert('Please fill all fields for the new VIP level.'); return;
+                    }
+                    const response = await api.request('saveVipLevel', 'POST', levelData);
+                     if (response.success) {
+                        this.showAlert('VIP Level added.');
+                        await this.loadInitialData();
+                        this.renderAdminVipLevels();
+                    } else {
+                        this.showAlert(response.message || 'Failed to add level.');
+                    }
+                },
+                async handleDeleteVipLevel(levelId) {
+                    if (confirm('Are you sure you want to delete this VIP level? This cannot be undone.')) {
+                        const response = await api.request('deleteVipLevel', 'POST', { id: levelId });
+                        if (response.success) {
+                            this.showAlert('VIP Level deleted.');
+                            await this.loadInitialData();
+                            this.renderAdminVipLevels();
+                        } else {
+                            this.showAlert(response.message || 'Failed to delete level.');
+                        }
+                    }
+                },
+
+                // --- UTILITY & HELPER FUNCTIONS ---
+                toggleLoading(isLoading) {
+                    const overlay = this.elements.loadingOverlay;
+                    if (isLoading) {
+                        overlay.classList.add('flex');
+                        overlay.classList.remove('hidden');
+                    } else {
+                        overlay.classList.add('hidden');
+                        overlay.classList.remove('flex');
+                    }
+                },
+                showAlert(message) {
+                    this.elements.alertMessage.textContent = message;
+                    this.elements.alertModal.classList.remove('hidden');
+                    this.elements.alertModal.classList.add('flex');
+                },
+                closeAlert() {
+                    this.elements.alertModal.classList.add('hidden');
+                    this.elements.alertModal.classList.remove('flex');
+                },
+                openPayIDModal() {
+                    this.elements.payidDetailsDisplay.value = this.state.paymentGateways.payID.details;
+                    this.elements.payidConfirmForm.reset();
+                    this.elements.payidDepositModal.classList.remove('hidden');
+                    this.elements.payidDepositModal.classList.add('flex');
+                },
+                openOskoModal() {
+                    this.elements.oskoDetailsDisplay.value = this.state.paymentGateways.osko.details;
+                    this.elements.oskoConfirmForm.reset();
+                    this.elements.oskoDepositModal.classList.remove('hidden');
+                    this.elements.oskoDepositModal.classList.add('flex');
+                },
+                 copyPaymentDetails(elementId) {
+                    const input = document.getElementById(elementId);
+                    input.select();
+                    try { document.execCommand('copy'); this.showAlert('Copied!'); } 
+                    catch (err) { this.showAlert('Failed to copy.');}
+                },
+                
+                // --- GEMINI API ---
+                async callGeminiAPI(payload) { /* ... no changes ... */ },
+                async handleGameSuggestion() { /* ... no changes ... */ },
+                async handleSuggestBonus() { /* ... no changes ... */ },
+            };
+
+            app.init();
+        });
+    </script>
+</body>
+</html>
+

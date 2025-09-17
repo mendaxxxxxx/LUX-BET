@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Big Bass Bonanza</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+        }
+        iframe {
+            border: none;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!--
+      This iframe loads the actual game file. The src path is relative to this file.
+      The .htaccess rule in the parent directory ensures that any subsequent
+      requests made by the game for its own assets (like JS, CSS, images)
+      will be resolved correctly from within the /Games/BigBassBonanza/gs2c/ directory.
+    -->
+    <iframe src="./gs2c/html5Game.html"></iframe>
+</body>
+</html>
+
